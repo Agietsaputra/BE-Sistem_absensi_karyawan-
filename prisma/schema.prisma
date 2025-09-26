@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-py"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model roles {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  users       users[]
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
+model users {
+  id            String     @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  employee_id   String     @unique
+  email         String     @unique
+  username      String     @unique
+  password_hash String
+  role_id       Int
+  is_active     Boolean    @default(true)
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
+
+  role      roles     @relation(fields: [role_id], references: [id])
+  employee  employees?
+}
+
+model employees {
+  id         String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  user_id    String   @unique @db.Uuid
+  first_name String
+  last_name  String
+  phone      String?
+  address    String?
+  hire_date  DateTime @db.Date
+  department String?
+  position   String?
+  salary     Decimal?
+  photo_url  String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  user        users       @relation(fields: [user_id], references: [id])
+  schedules   work_schedules[]
+  attendance  attendance_records[]
+  leave_requests leave_requests[]
+}
+
+model work_locations {
+  id            Int      @id @default(autoincrement())
+  name          String
+  address       String
+  latitude      Decimal
+  longitude     Decimal
+  radius_meters Int      @default(100)
+  is_active     Boolean  @default(true)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  schedules  work_schedules[]
+  attendance attendance_records[]
+}
+
+model work_schedules {
+  id          String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  employee_id String   @db.Uuid
+  location_id Int
+  day_of_week Int
+  start_time  DateTime @db.Time
+  end_time    DateTime @db.Time
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  employee employees     @relation(fields: [employee_id], references: [id])
+  location work_locations @relation(fields: [location_id], references: [id])
+}
+
+model attendance_records {
+  id              String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  employee_id     String   @db.Uuid
+  location_id     Int
+  attendance_date DateTime @db.Date
+  clock_in_time   DateTime?
+  clock_out_time  DateTime?
+  status          String   @default("present")
+  total_work_minutes Int?
+  overtime_minutes  Int?   @default(0)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  employee employees     @relation(fields: [employee_id], references: [id])
+  location work_locations @relation(fields: [location_id], references: [id])
+  logs     attendance_logs[]
+}
+
+model attendance_logs {
+  id                   String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  attendance_record_id String   @db.Uuid
+  action_type          String
+  timestamp            DateTime
+  notes                String?
+  created_at           DateTime @default(now())
+
+  record attendance_records @relation(fields: [attendance_record_id], references: [id])
+}
+
+model leave_requests {
+  id          String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  employee_id String   @db.Uuid
+  leave_type  String
+  start_date  DateTime @db.Date
+  end_date    DateTime @db.Date
+  total_days  Int
+  reason      String
+  status      String   @default("pending")
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  employee employees @relation(fields: [employee_id], references: [id])
+}
+
+model system_settings {
+  id            Int      @id @default(autoincrement())
+  setting_key   String   @unique
+  setting_value String
+  description   String?
+  data_type     String   @default("string")
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+}
