@@ -1,1 +1,1 @@
-from .user import UserCreate, UserUpdate, UserResponse
+from .user_schemas import UserCreate, UserUpdate, UserResponse
