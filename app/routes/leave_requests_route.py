@@ -1,36 +1,35 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from app.schemas.leave_requests_schemas import LeaveRequestCreate, LeaveRequestResponse, LeaveRequestUpdate
 from db import db
-from pydantic import BaseModel
-from datetime import date
+from app.routes.user_route import get_current_user
 
 router = APIRouter()
 
-class LeaveRequestCreate(BaseModel):
-    employee_id: str
-    leave_type: str
-    start_date: date
-    end_date: date
-    total_days: int
-    reason: str
+@router.post("/", response_model=LeaveRequestResponse)
+async def create_leave(req: LeaveRequestCreate, current=Depends(get_current_user)):
+    emp = await db.employee.find_unique(where={"id": req.employeeId})
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    rec = await db.leaveRequest.create(data={
+        "employeeId": req.employeeId,
+        "startDate": req.startDate,
+        "endDate": req.endDate,
+        "reason": req.reason,
+        "status": "pending"
+    })
+    return LeaveRequestResponse(**rec.__dict__)
 
-@router.post("/")
-async def create_leave_request(data: LeaveRequestCreate):
-    return await db.leave_requests.create(data=data.dict())
+@router.get("/", response_model=list[LeaveRequestResponse])
+async def list_leave_requests(current=Depends(get_current_user)):
+    recs = await db.leaveRequest.find_many()
+    return [LeaveRequestResponse(**r.__dict__) for r in recs]
 
-@router.get("/")
-async def list_leave_requests():
-    return await db.leave_requests.find_many(include={"employee": True})
+@router.put("/{leave_id}", response_model=LeaveRequestResponse)
+async def update_leave_request(leave_id: str, payload: LeaveRequestUpdate, current=Depends(get_current_user)):
+    rec = await db.leaveRequest.update(where={"id": leave_id}, data={"status": payload.status})
+    return LeaveRequestResponse(**rec.__dict__)
 
-@router.get("/{leave_id}")
-async def get_leave_request(leave_id: str):
-    req = await db.leave_requests.find_unique(where={"id": leave_id})
-    if not req:
-        raise HTTPException(404, "Leave request not found")
-    return req
-
-@router.put("/{leave_id}")
-async def update_leave_request(leave_id: str, status: str):
-    return await db.leave_requests.update(
-        where={"id": leave_id},
-        data={"status": status}
-    )
+@router.delete("/{leave_id}")
+async def delete_leave(leave_id: str, current=Depends(get_current_user)):
+    await db.leaveRequest.delete(where={"id": leave_id})
+    return {"message": "Leave request deleted"}

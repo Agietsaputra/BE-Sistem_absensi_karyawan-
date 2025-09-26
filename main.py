@@ -1,32 +1,33 @@
+# main.py
 from fastapi import FastAPI
-from db import db
-from app.routers import (
-    roles, users, employees, locations,
-    schedules, attendance, logs,
-    leave_requests, settings
+from app.routes import (
+    user_route,
+    employees_route,
+    attendance_route,
+    leave_requests_route,
+    locations_route,
+    schedules_route,
+    logs_route,
+    settings_route,
 )
 
-app = FastAPI(title="Sistem Absensi GPS")
+app = FastAPI(
+    title="Sistem Absensi GPS",
+    description="Backend FastAPI + Prisma untuk sistem absensi karyawan berbasis koordinat",
+    version="1.0.0"
+)
 
-@app.on_event("startup")
-async def startup():
-    await db.connect()
+# Daftarkan semua router
+app.include_router(user_route.router, prefix="/users", tags=["Users"])
+app.include_router(employees_route.router, prefix="/employees", tags=["Employees"])
+app.include_router(attendance_route.router, prefix="/attendance", tags=["Attendance"])
+app.include_router(leave_requests_route.router, prefix="/leave-requests", tags=["Leave Requests"])
+app.include_router(locations_route.router, prefix="/locations", tags=["Work Locations"])
+app.include_router(schedules_route.router, prefix="/schedules", tags=["Schedules"])
+app.include_router(logs_route.router, prefix="/logs", tags=["Logs"])
+app.include_router(settings_route.router, prefix="/settings", tags=["System Settings"])
 
-@app.on_event("shutdown")
-async def shutdown():
-    await db.disconnect()
-
-# Register all routers
-app.include_router(roles.router, prefix="/roles", tags=["Roles"])
-app.include_router(users.router, prefix="/users", tags=["Users"])
-app.include_router(employees.router, prefix="/employees", tags=["Employees"])
-app.include_router(locations.router, prefix="/locations", tags=["Work Locations"])
-app.include_router(schedules.router, prefix="/schedules", tags=["Work Schedules"])
-app.include_router(attendance.router, prefix="/attendance", tags=["Attendance Records"])
-app.include_router(logs.router, prefix="/logs", tags=["Attendance Logs"])
-app.include_router(leave_requests.router, prefix="/leave-requests", tags=["Leave Requests"])
-app.include_router(settings.router, prefix="/settings", tags=["System Settings"])
-
+# Root endpoint
 @app.get("/")
-async def root():
-    return {"message": "Sistem Absensi Berbasis Koordinat (FastAPI + Prisma)"}
+def root():
+    return {"message": "Sistem Absensi GPS API is running 🚀"}

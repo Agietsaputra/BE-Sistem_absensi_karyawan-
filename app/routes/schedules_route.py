@@ -1,33 +1,31 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from app.schemas.schedules_schemas import ScheduleCreate, ScheduleResponse
 from db import db
-from pydantic import BaseModel
-from datetime import time
+from app.routes.user_route import get_current_user
 
 router = APIRouter()
 
-class ScheduleCreate(BaseModel):
-    employee_id: str
-    location_id: int
-    day_of_week: int
-    start_time: time
-    end_time: time
-    is_active: bool = True
+@router.post("/", response_model=ScheduleResponse)
+async def create_schedule(s: ScheduleCreate, current=Depends(get_current_user)):
+    emp = await db.employee.find_unique(where={"id": s.employeeId})
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    rec = await db.schedule.create(data=s.dict())
+    return ScheduleResponse(**rec.__dict__)
 
-@router.post("/")
-async def create_schedule(data: ScheduleCreate):
-    return await db.work_schedules.create(data=data.dict())
+@router.get("/", response_model=list[ScheduleResponse])
+async def list_schedules(current=Depends(get_current_user)):
+    recs = await db.schedule.find_many()
+    return [ScheduleResponse(**r.__dict__) for r in recs]
 
-@router.get("/")
-async def list_schedules():
-    return await db.work_schedules.find_many(include={"employee": True, "location": True})
+@router.get("/{id}", response_model=ScheduleResponse)
+async def get_schedule(id: str, current=Depends(get_current_user)):
+    rec = await db.schedule.find_unique(where={"id": id})
+    if not rec:
+        raise HTTPException(status_code=404, detail="Schedule not found")
+    return ScheduleResponse(**rec.__dict__)
 
-@router.get("/{schedule_id}")
-async def get_schedule(schedule_id: str):
-    schedule = await db.work_schedules.find_unique(where={"id": schedule_id})
-    if not schedule:
-        raise HTTPException(404, "Schedule not found")
-    return schedule
-
-@router.delete("/{schedule_id}")
-async def delete_schedule(schedule_id: str):
-    return await db.work_schedules.delete(where={"id": schedule_id})
+@router.delete("/{id}")
+async def delete_schedule(id: str, current=Depends(get_current_user)):
+    await db.schedule.delete(where={"id": id})
+    return {"message": "Schedule deleted"}

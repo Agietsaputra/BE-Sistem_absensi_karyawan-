@@ -1,14 +1,16 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 
-class UserBase(BaseModel):
-    employee_id: str
-    email: str
+class UserCreate(BaseModel):
     username: str
-    role_id: int
+    email: EmailStr
+    password: str
 
-class UserCreate(UserBase):
-    password_hash: str
+class UserLogin(BaseModel):
+    username: str
+    password: str
 
-class UserResponse(UserBase):
+class UserResponse(BaseModel):
     id: str
-    is_active: bool
+    username: str
+    email: EmailStr
+    role: str

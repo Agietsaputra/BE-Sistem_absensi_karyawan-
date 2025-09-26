@@ -1,20 +1,25 @@
 from pydantic import BaseModel
-from datetime import datetime, date
+from datetime import datetime
 
-class AttendanceBase(BaseModel):
-    employee_id: str
-    location_id: int
-    attendance_date: date
+class AttendanceCreate(BaseModel):
+    employeeId: str
+    date: datetime
+    checkIn: datetime | None = None
+    checkOut: datetime | None = None
+    status: str = "present"
 
-class ClockIn(BaseModel):
-    employee_id: str
-    location_id: int
+class ClockInSchema(BaseModel):
+    employeeId: str
+    # optionally you can include location, coords, photo, device info etc.
+    # locationId: str | None = None
 
-class ClockOut(BaseModel):
-    employee_id: str
+class ClockOutSchema(BaseModel):
+    employeeId: str
 
-class AttendanceResponse(AttendanceBase):
+class AttendanceResponse(BaseModel):
     id: str
-    clock_in_time: datetime | None
-    clock_out_time: datetime | None
+    employeeId: str
+    date: datetime
+    checkIn: datetime | None
+    checkOut: datetime | None
     status: str

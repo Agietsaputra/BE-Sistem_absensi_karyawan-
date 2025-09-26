@@ -1,35 +1,33 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from app.schemas.locations_schemas import LocationCreate, LocationResponse
 from db import db
-from pydantic import BaseModel
+from app.routes.user_route import get_current_user
 
 router = APIRouter()
 
-class LocationCreate(BaseModel):
-    name: str
-    address: str
-    latitude: float
-    longitude: float
-    radius_meters: int = 100
+@router.post("/", response_model=LocationResponse)
+async def create_location(loc: LocationCreate, current=Depends(get_current_user)):
+    rec = await db.location.create(data=loc.dict())
+    return LocationResponse(**rec.__dict__)
 
-@router.post("/")
-async def create_location(data: LocationCreate):
-    return await db.work_locations.create(data=data.dict())
+@router.get("/", response_model=list[LocationResponse])
+async def list_locations(current=Depends(get_current_user)):
+    recs = await db.location.find_many()
+    return [LocationResponse(**r.__dict__) for r in recs]
 
-@router.get("/")
-async def list_locations():
-    return await db.work_locations.find_many()
+@router.get("/{id}", response_model=LocationResponse)
+async def get_location(id: str, current=Depends(get_current_user)):
+    rec = await db.location.find_unique(where={"id": id})
+    if not rec:
+        raise HTTPException(status_code=404, detail="Location not found")
+    return LocationResponse(**rec.__dict__)
 
-@router.get("/{location_id}")
-async def get_location(location_id: int):
-    loc = await db.work_locations.find_unique(where={"id": location_id})
-    if not loc:
-        raise HTTPException(404, "Location not found")
-    return loc
+@router.put("/{id}", response_model=LocationResponse)
+async def update_location(id: str, loc: LocationCreate, current=Depends(get_current_user)):
+    rec = await db.location.update(where={"id": id}, data=loc.dict())
+    return LocationResponse(**rec.__dict__)
 
-@router.put("/{location_id}")
-async def update_location(location_id: int, data: LocationCreate):
-    return await db.work_locations.update(where={"id": location_id}, data=data.dict())
-
-@router.delete("/{location_id}")
-async def delete_location(location_id: int):
-    return await db.work_locations.delete(where={"id": location_id})
+@router.delete("/{id}")
+async def delete_location(id: str, current=Depends(get_current_user)):
+    await db.location.delete(where={"id": id})
+    return {"message": "Location deleted"}

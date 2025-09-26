@@ -1,34 +1,33 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from app.schemas.settings_schemas import SettingCreate, SettingResponse
 from db import db
-from pydantic import BaseModel
+from app.routes.user_route import get_current_user
 
 router = APIRouter()
 
-class SettingCreate(BaseModel):
-    setting_key: str
-    setting_value: str
-    description: str | None = None
-    data_type: str = "string"
+@router.post("/", response_model=SettingResponse)
+async def create_setting(s: SettingCreate, current=Depends(get_current_user)):
+    rec = await db.setting.create(data=s.dict())
+    return SettingResponse(**rec.__dict__)
 
-@router.post("/")
-async def create_setting(data: SettingCreate):
-    return await db.system_settings.create(data=data.dict())
+@router.get("/", response_model=list[SettingResponse])
+async def list_settings(current=Depends(get_current_user)):
+    recs = await db.setting.find_many()
+    return [SettingResponse(**r.__dict__) for r in recs]
 
-@router.get("/")
-async def list_settings():
-    return await db.system_settings.find_many()
+@router.get("/{id}", response_model=SettingResponse)
+async def get_setting(id: str, current=Depends(get_current_user)):
+    rec = await db.setting.find_unique(where={"id": id})
+    if not rec:
+        raise HTTPException(status_code=404, detail="Setting not found")
+    return SettingResponse(**rec.__dict__)
 
-@router.get("/{setting_id}")
-async def get_setting(setting_id: int):
-    setting = await db.system_settings.find_unique(where={"id": setting_id})
-    if not setting:
-        raise HTTPException(404, "Setting not found")
-    return setting
+@router.put("/{id}", response_model=SettingResponse)
+async def update_setting(id: str, s: SettingCreate, current=Depends(get_current_user)):
+    rec = await db.setting.update(where={"id": id}, data=s.dict())
+    return SettingResponse(**rec.__dict__)
 
-@router.put("/{setting_id}")
-async def update_setting(setting_id: int, data: SettingCreate):
-    return await db.system_settings.update(where={"id": setting_id}, data=data.dict())
-
-@router.delete("/{setting_id}")
-async def delete_setting(setting_id: int):
-    return await db.system_settings.delete(where={"id": setting_id})
+@router.delete("/{id}")
+async def delete_setting(id: str, current=Depends(get_current_user)):
+    await db.setting.delete(where={"id": id})
+    return {"message": "Setting deleted"}

@@ -1,17 +1,15 @@
 from pydantic import BaseModel
 from datetime import date
 
-class LeaveRequestBase(BaseModel):
-    employee_id: str
-    leave_type: str
-    start_date: date
-    end_date: date
-    total_days: int
+class LeaveRequestCreate(BaseModel):
+    employeeId: str
+    startDate: date
+    endDate: date
     reason: str
 
-class LeaveRequestCreate(LeaveRequestBase):
-    pass
+class LeaveRequestUpdate(BaseModel):
+    status: str
 
-class LeaveRequestResponse(LeaveRequestBase):
+class LeaveRequestResponse(LeaveRequestCreate):
     id: str
     status: str
