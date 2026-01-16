@@ -1,11 +1,9 @@
-# app/schemas/user_schemas.py
-
 from pydantic import BaseModel, EmailStr
 from typing import Optional
 from datetime import datetime
 
 
-# --- Base ---
+# --- Base User ---
 class UserBase(BaseModel):
     username: str
     email: EmailStr
@@ -15,7 +13,7 @@ class UserBase(BaseModel):
 
 # --- Create User ---
 class UserCreate(UserBase):
-    password: str  # plain password (akan di-hash sebelum disimpan)
+    password: str 
 
 
 # --- Login User ---
@@ -36,10 +34,10 @@ class UserUpdate(BaseModel):
 # --- Response User ---
 class UserResponse(UserBase):
     id: str
-    employee_id: str
+    employee_id: Optional[str] = None  
     last_login: Optional[datetime] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
     class Config:
-        from_attributes = True  # biar bisa baca dari ORM/Prisma
+        from_attributes = True 

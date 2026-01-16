@@ -2,177 +2,99 @@ generator client {
   provider                    = "prisma-client-py"
   recursive_type_depth        = 5
   enable_experimental_decimal = true
+  output                      = "../prisma-client"
 }
-
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
-model users {
-  id              String            @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  employee_id     String            @unique @db.VarChar(20)
-  username        String            @unique @db.VarChar(100)
-  email           String            @unique @db.VarChar(255)
-  password_hash   String            @db.VarChar(255)
-  role            String            @default("karyawan") @db.VarChar(20)
-  is_active       Boolean?          @default(true)
-  last_login      DateTime?         @db.Timestamptz(6)
-  created_at      DateTime?         @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime?         @default(now()) @updatedAt @db.Timestamptz(6)
-  attendance_logs attendance_logs[]
-  employee        employees?
-  leave_requests  leave_requests[]
-
-  @@index([role, is_active], map: "idx_users_role_active")
+model Attendance {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  date      DateTime
+  status    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
-model employees {
-  id              String            @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  user_id         String            @unique @db.Uuid
-  employee_id     String            @unique @db.VarChar(20)
-  full_name       String            @db.VarChar(200)
-  phone           String?           @db.VarChar(20)
-  address         String?
-  department      String            @db.VarChar(100)
-  position        String            @db.VarChar(100)
-  hire_date       DateTime          @db.Date
-  salary          Decimal?          @db.Decimal(12, 2)
-  photo_profile   String?           @db.VarChar(255)
-  is_active       Boolean?          @default(true)
-  created_at      DateTime?         @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime?         @default(now()) @updatedAt @db.Timestamptz(6)
-  user            users             @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  attendance      attendance[]
-  attendance_logs attendance_logs[]
-  leave_requests  leave_requests[]
-  schedules       work_schedules[]
-
-  @@index([is_active], map: "idx_employees_active")
+model LeaveRequest {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  startDate DateTime
+  endDate   DateTime
+  reason    String
+  status    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
 }
 
-model work_locations {
-  id            Int              @id @default(autoincrement())
-  location_name String           @db.VarChar(255)
-  address       String
-  latitude      Decimal          @db.Decimal(10, 8)
-  longitude     Decimal          @db.Decimal(11, 8)
-  radius_meters Int              @default(100)
-  description   String?
-  is_active     Boolean?         @default(true)
-  created_at    DateTime?        @default(now()) @db.Timestamptz(6)
-  attendance    attendance[]
-  schedules     work_schedules[]
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
 }
 
-model work_schedules {
-  id                     String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  employee_id            String         @db.Uuid
-  location_id            Int
-  day_of_week            Int
-  start_time             DateTime       @db.Time(6)
-  end_time               DateTime       @db.Time(6)
-  break_duration_minutes Int?           @default(60)
-  is_active              Boolean?       @default(true)
-  effective_date         DateTime       @db.Date
-  created_at             DateTime?      @default(now()) @db.Timestamptz(6)
-  employee               employees      @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  location               work_locations @relation(fields: [location_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-
-  @@unique([employee_id, day_of_week, effective_date])
-  @@index([is_active], map: "idx_work_schedules_active")
+model Schedule {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  day       String
+  startTime String
+  endTime   String
+  shift     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
 }
 
-model attendance_logs {
-  id              String     @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  attendance_id   String     @db.Uuid
-  employee_id     String     @db.Uuid
-  action_type     String     @db.VarChar(20)
-  timestamp       DateTime   @db.Timestamptz(6)
-  latitude        Decimal?   @db.Decimal(10, 8)
-  longitude       Decimal?   @db.Decimal(11, 8)
-  address         String?
-  distance_meters Decimal?   @db.Decimal(8, 2)
-  photo           String?    @db.VarChar(255)
-  device_info     Json?
-  ip_address      String?    @db.Inet
-  user_agent      String?
-  is_valid        Boolean?   @default(true)
-  notes           String?
-  created_by      String?    @db.Uuid
-  created_at      DateTime?  @default(now()) @db.Timestamptz(6)
-  attendance      attendance @relation(fields: [attendance_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users           users?     @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  employees       employees  @relation(fields: [employee_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-
-  @@index([timestamp], map: "idx_attendance_logs_timestamp")
+model Location {
+  id        Int       @id @default(autoincrement())
+  name      String
+  latitude  Float
+  longitude Float
+  radius    Float
+  users     User[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 }
 
-model leave_requests {
-  id               String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  employee_id      String    @db.Uuid
-  leave_type       String    @db.VarChar(30)
-  start_date       DateTime  @db.Date
-  end_date         DateTime  @db.Date
-  total_days       Int
-  reason           String
-  status           String?   @default("menunggu") @db.VarChar(20)
-  approved_by      String?   @db.Uuid
-  approved_at      DateTime? @db.Timestamptz(6)
-  rejection_reason String?
-  documents        Json?
-  created_at       DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
-  users            users?    @relation(fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  employee         employees @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+model Setting {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
-model system_settings {
-  id            Int       @id @default(autoincrement())
-  setting_key   String    @unique @db.VarChar(100)
-  setting_value String
-  description   String?
-  category      String?   @default("general") @db.VarChar(50)
-  data_type     String?   @default("string") @db.VarChar(20)
-  is_editable   Boolean?  @default(true)
-  created_at    DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at    DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
+model Log {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  action    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
 }
 
-model attendance {
-  id                        String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  employee_id               String            @db.Uuid
-  location_id               Int
-  attendance_date           DateTime          @db.Date
-  clock_in_time             DateTime?         @db.Timestamptz(6)
-  clock_in_latitude         Decimal?          @db.Decimal(10, 8)
-  clock_in_longitude        Decimal?          @db.Decimal(11, 8)
-  clock_in_address          String?
-  clock_in_photo            String?           @db.VarChar(255)
-  clock_in_distance_meters  Decimal?          @db.Decimal(8, 2)
-  clock_in_valid            Boolean?          @default(false)
-  clock_out_time            DateTime?         @db.Timestamptz(6)
-  clock_out_latitude        Decimal?          @db.Decimal(10, 8)
-  clock_out_longitude       Decimal?          @db.Decimal(11, 8)
-  clock_out_address         String?
-  clock_out_photo           String?           @db.VarChar(255)
-  clock_out_distance_meters Decimal?          @db.Decimal(8, 2)
-  clock_out_valid           Boolean?          @default(false)
-  status                    String?           @default("hadir") @db.VarChar(20)
-  total_work_hours          Decimal?          @default(0) @db.Decimal(4, 2)
-  overtime_hours            Decimal?          @default(0) @db.Decimal(4, 2)
-  late_minutes              Int?              @default(0)
-  notes                     String?
-  device_info               Json?
-  ip_address                String?           @db.Inet
-  created_at                DateTime?         @default(now()) @db.Timestamptz(6)
-  updated_at                DateTime?         @default(now()) @db.Timestamptz(6)
-  employees                 employees         @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  work_locations            work_locations    @relation(fields: [location_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  attendance_logs           attendance_logs[]
-
-  @@unique([employee_id, attendance_date], map: "unique_attendance_per_day")
-  @@index([clock_in_latitude, clock_in_longitude], map: "idx_attendance_clock_in_coords")
-  @@index([location_id], map: "idx_attendance_location")
+model User {
+  id               Int             @id @default(autoincrement())
+  username         String          @unique
+  password         String
+  role             String
+  firstName        String
+  lastName         String
+  attendance       Attendance[]
+  logs             Log[]
+  leaveRequests    LeaveRequest[]
+  notification     Notification[]
+  schedule         Schedule[]
+  locationId       Int?
+  location         Location?       @relation(fields: [locationId], references: [id])
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 }
